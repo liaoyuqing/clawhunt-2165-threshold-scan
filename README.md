@@ -103,7 +103,8 @@ scripts/        一键取证脚本
 ## 5. 运行前提
 
 - Python 3.11+（开发实测 3.11.9）
-- 依赖见 `requirements.txt`（SQLAlchemy 2.0、psycopg 3 可选、pytest）
+- 依赖见 `requirements.txt`（SQLAlchemy 2.0、pytest）；PostgreSQL 加验另见 `requirements-pg.txt`
+- 两个依赖文件都是**纯 ASCII**（只用英文注释），因为部分 Windows 环境下 pip 按系统首选编码解码依赖文件，文件里出现非 ASCII 字节会直接报 `UnicodeDecodeError`；编辑时不要用记事本另存为其它编码
 - 默认路径为 SQLite 内存库，**完全离线**，不需要任何外部服务；可选 PostgreSQL 16 加验
 - 配置**全部来自环境变量**，见 `.env.example`：缺失 `CAL_DB_URL` 或 `CAL_OUTPUT_DIR` 时命令直接报错退出（退出码 2），代码内没有任何口令字面量与口令回退
 
@@ -126,9 +127,12 @@ python -m cal seed
 python -m pytest -q
 ```
 
+依赖安装实测（全新 venv、首装）见 `docs/checks/run-install.log`。
+
 可选 PostgreSQL 16 加验（本机常驻隧道或直连均可）：
 
 ```bash
+pip install -r requirements-pg.txt
 export CAL_DB_URL="postgresql+psycopg://<user>:<password>@<host>:<port>/<db>"
 python -m cal scan-thresholds
 ```

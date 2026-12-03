@@ -23,3 +23,5 @@ AC3 | 语义对齐说明（60、40、60 分别落到 silent_days / silent_max / 
 通用 | PostgreSQL 16 加验 | seed 与 scan 均可跑通 | server: PostgreSQL 16.16；seed exit=0（20408 快照）、scan exit=0（combos=120、run_status=pending_review）、runs=1/recs=3、applied_true=0、schema 已清理 | docs/checks/run-pg16.log
 通用 | 推荐只写校准运行记录待复核，不改线上阈值 | calibration_runs.status=pending_review、applied=false；live_threshold_policy 只读 | PostgreSQL 实测 calibration_runs=1、applied_true=0；代码内无对 live_threshold_policy 的写操作 | docs/checks/run-pg16.log
 通用 | 全部单元测试通过 | 全绿 | 26 passed | docs/checks/run-pytest.log
+通用 | 依赖清单为纯 ASCII，pip 在中文 Windows 上可正常解码安装 | 全新 venv 首装 exit=0，导入成功 | pip install -r requirements.txt 退出码 0，冻结出 9 个包（SQLAlchemy==2.0.36、pytest==8.4.2 等），随后 python -c 导入枚举得 120 | docs/checks/run-install.log
+通用 | 证据日志编码可被纯文本工具读取 | 全部 UTF-8 无 BOM | 全仓 .log/.md/.py/.txt/.csv/.toml 首两字节均非 UTF-16 BOM，扫描结果 BOM_COUNT: 0 | docs/checks/run-seed.log、run-scan.log、run-pytest.log、run-install.log

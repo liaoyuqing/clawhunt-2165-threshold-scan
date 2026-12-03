@@ -1,4 +1,6 @@
+# Pure ASCII on purpose: pip decodes requirements files with the OS preferred
+# encoding on some Windows setups, so any non-ASCII byte here can break install.
 SQLAlchemy==2.0.36
 pytest==8.4.2
-# 可选：PostgreSQL 16 加验时才需要
-psycopg[binary]==3.2.3
+
+# Optional PostgreSQL 16 cross-check dependencies live in requirements-pg.txt

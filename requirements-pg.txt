@@ -1,0 +1,4 @@
+# Optional: only needed for the PostgreSQL 16 cross-check (scripts/pg16_verify.py).
+# Pure ASCII on purpose; see requirements.txt for the reason.
+-r requirements.txt
+psycopg[binary]==3.2.3
