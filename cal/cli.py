@@ -43,7 +43,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--no-record", action="store_true", help="只输出文件，不写校准运行记录（排障用）"
     )
 
-    seed = sub.add_parser("seed", help="重建虚构数据集（幂等，按 seed 复现）")
+    seed = sub.add_parser("seed", help="重建虚构数据集（先清空再重建，按 seed 复现同一份数据）")
     seed.add_argument("--seed", type=int, default=None, help="随机种子，缺省取环境变量")
     return parser
 

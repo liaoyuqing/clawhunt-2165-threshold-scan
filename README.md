@@ -77,6 +77,9 @@ def combo_count_formula() -> dict[str, object]:
 **不可行标记（AC2）**：`avg_flags_per_manager_month > 8` 的组合 `feasible=false`，
 `infeasible_reason` 写明超限值；推荐只在 `feasible=true` 的组合里取前 3（F1 → 查全率 → 提前天数 → 预警量）。
 
+**可复现性口径**：同种子两次运行，120 行结果在数值保留 4 位小数后逐行相等；随机数生成器与
+浮点表示本身不承诺 CSV 字节级相同，结果可比性以数值为准。
+
 ## 3. 生产对照行的语义对齐（AC3）
 
 题面写「当前生产阈值组合（60、40、60 天）」，但三个数字要落到三个字段上，顺序不明确。本仓库按语义对齐为：
@@ -120,7 +123,7 @@ export CAL_OUTPUT_DIR="./artifacts"
 python -m cal scan-thresholds
 # 输出 JSON：combos=120、feasible 数、CSV/说明路径、run_id、run_status=pending_review
 
-# 2) 单独重建虚构数据（幂等，按 seed 复现）
+# 2) 单独重建虚构数据（先清空再重建，按 seed 得到同一份数据）
 python -m cal seed
 
 # 3) 单元测试
