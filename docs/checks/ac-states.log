@@ -25,3 +25,5 @@ AC3 | 语义对齐说明（60、40、60 分别落到 silent_days / silent_max / 
 通用 | 全部单元测试通过 | 全绿 | 26 passed | docs/checks/run-pytest.log
 通用 | 依赖清单为纯 ASCII，pip 在中文 Windows 上可正常解码安装 | 全新 venv 首装 exit=0，导入成功 | pip install -r requirements.txt 退出码 0，冻结出 9 个包（SQLAlchemy==2.0.36、pytest==8.4.2 等），随后 python -c 导入枚举得 120 | docs/checks/run-install.log
 通用 | 证据日志编码可被纯文本工具读取 | 全部 UTF-8 无 BOM | 全仓 .log/.md/.py/.txt/.csv/.toml 首两字节均非 UTF-16 BOM，扫描结果 BOM_COUNT: 0 | docs/checks/run-seed.log、run-scan.log、run-pytest.log、run-install.log
+AC3 | 生产对照行不受枚举网格约束的说明 | 明确「题面指定对照行，仅用于对照，不作为候选」 | README 第三节写明该行按题面注入、仅以 is_production=true 标记；本例 60 >= 40+10 成立故同时是 120 枚举组合之一 | README.md（第 3 节）、cal/schema.py:37
+AC1 | 结果 CSV 列数与列名 | 18 列，与 CSV_COLUMNS 一致 | 实测 18 列：silent_days…infeasible_reason，共 121 行（1 表头 + 120 数据） | artifacts/threshold_scan.csv、cal/scan.py:33-52

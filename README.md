@@ -80,6 +80,37 @@ def combo_count_formula() -> dict[str, object]:
 **可复现性口径**：同种子两次运行，120 行结果在数值保留 4 位小数后逐行相等；随机数生成器与
 浮点表示本身不承诺 CSV 字节级相同，结果可比性以数值为准。
 
+### 结果 CSV 的 18 列（顺序取自 `cal/scan.py:33-52` 的 `CSV_COLUMNS`）
+
+```
+silent_days, silent_max, active_min, is_production, flagged_enterprises, true_positive,
+false_positive, false_negative, precision, recall, f1, median_lead_days, lead_samples,
+negative_lead, alert_episodes, avg_flags_per_manager_month, feasible, infeasible_reason
+```
+
+| # | 列名 | 含义 |
+| --- | --- | --- |
+| 1 | `silent_days` | 无互动天数阈值（45/60/75/90） |
+| 2 | `silent_max` | 健康分沉默线（30–55） |
+| 3 | `active_min` | 健康分活跃线（50–75） |
+| 4 | `is_production` | 是否为生产对照行（true/false） |
+| 5 | `flagged_enterprises` | 窗口内至少新开过一次预警的企业数 |
+| 6 | `true_positive` | 被预警且有流失标签的企业数 |
+| 7 | `false_positive` | 被预警但无流失标签的企业数 |
+| 8 | `false_negative` | 有流失标签但未被预警的企业数 |
+| 9 | `precision` | 查准率 = TP /(TP+FP)，保留 6 位小数 |
+| 10 | `recall` | 查全率 = TP /(TP+FN)，保留 6 位小数 |
+| 11 | `f1` | 查准率与查全率的调和平均，保留 6 位小数 |
+| 12 | `median_lead_days` | 首次预警日到流失日的中位天数（仅非负提前量），保留 2 位小数 |
+| 13 | `lead_samples` | 参与提前天数统计的样本数 |
+| 14 | `negative_lead` | 流失日早于首次预警的事后预警样本数（不计入中位数） |
+| 15 | `alert_episodes` | 窗口内新进入预警的事件总数（双阈值迟滞，解除后重进记新事件） |
+| 16 | `avg_flags_per_manager_month` | 人均月预警数 = 事件数 ÷ 经理数 ÷ 窗口月数，保留 3 位小数 |
+| 17 | `feasible` | 是否可行（人均月预警数 ≤ 8 为 true） |
+| 18 | `infeasible_reason` | 不可行原因，写明超限值；可行行为空串 |
+
+CSV 文件共 121 行：1 行表头 + 120 行数据（120 个枚举组合，其中恰好 1 行的 `is_production=true`）。
+
 ## 3. 生产对照行的语义对齐（AC3）
 
 题面写「当前生产阈值组合（60、40、60 天）」，但三个数字要落到三个字段上，顺序不明确。本仓库按语义对齐为：
@@ -91,7 +122,16 @@ def combo_count_formula() -> dict[str, object]:
 | 60 | `active_min` | 活跃线取值域 50–75，60 在内且满足 `active_min >= silent_max + 10` |
 
 即 `PRODUCTION_COMBO = ThresholdCombo(silent_days=60, silent_max=40, active_min=60)`，
-它在扫描空间内，结果表里以 `is_production=true` 单独标出一行，`production_row()` 可取回。
+结果表里以 `is_production=true` 单独标出一行，`production_row()` 可取回。
+
+**它与枚举网格的关系**：这一行是**题面指定的对照行**，不是「被扫描出来的候选」。`active_min >= silent_max + 10`
+只是枚举候选组合时的网格约束；对照行按题面直接注入结果表，不因为该约束被排除。事实上它也满足该约束
+（`60 >= 40 + 10`，60 ≥ 50 成立），且三个字段都在取值域内，所以它同样出现在 `enumerate_combos()` 的
+120 个组合里（`tests/test_combo_enumeration.py::test_production_combo_is_in_scan_space` 断言了这点），
+CSV 中它只是被额外标记 `is_production=true`，不额外增加行数——`120 组枚举 + 其中 1 行标记为生产对照 = 120 行数据`。
+**须知边界**：当前实现里对照行本身是枚举成员之一；若将来题面给的生产组合落在网格之外（例如不满足
+`active_min >= silent_max + 10`），需要新增一条「单独构造并计算对照行、跳过网格校验」的注入路径，
+本仓库尚未实现该路径。
 
 ## 4. 目录
 
