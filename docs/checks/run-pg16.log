@@ -1,0 +1,68 @@
+# PostgreSQL 16 加验日志（地址已脱敏）
+
+server: PostgreSQL 16.16 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 12.3.0 20230508 (Anolis OS 12.3.0-15), 64-bit
+
+## python -m cal seed
+exit=0
+```
+{
+  "command": "seed",
+  "managers": 2,
+  "enterprises": 120,
+  "snapshots": 20408,
+  "churned": 30,
+  "days": 180
+}
+```
+
+## python -m cal scan-thresholds
+exit=0
+```
+{
+  "command": "scan-thresholds",
+  "db": "postgresql+psycopg://postgres:***@<pg-host>:<pg-port>/dazi_test16?options=-csearch_path%3Dcal2165",
+  "combos": 120,
+  "formula": "4 x (6 + 6 + 6 + 5 + 4 + 3) = 4 x 30 = 120",
+  "feasible": 71,
+  "csv": "E:\\AI接单\\Clawhunt-3\\delivery\\work\\2165\\repo\\docs\\checks\\pg16-out\\threshold_scan.csv",
+  "report": "E:\\AI接单\\Clawhunt-3\\delivery\\work\\2165\\repo\\docs\\checks\\pg16-out\\recommendations.md",
+  "run_id": "1634bf78-caef-45f1-beb3-a1bc8a213f2f",
+  "run_status": "pending_review",
+  "recommendations": [
+    {
+      "rank": 1,
+      "silent_days": 90,
+      "silent_max": 40,
+      "active_min": 75,
+      "f1": 0.7368,
+      "recall": 0.9333,
+      "precision": 0.6087,
+      "avg_flags_per_manager_month": 7.667
+    },
+    {
+      "rank": 2,
+      "silent_days": 90,
+      "silent_max": 35,
+      "active_min": 75,
+      "f1": 0.6866,
+      "recall": 0.7667,
+      "precision": 0.6216,
+      "avg_flags_per_manager_month": 6.167
+    },
+    {
+      "rank": 3,
+      "silent_days": 90,
+      "silent_max": 35,
+      "active_min": 70,
+      "f1": 0.6866,
+      "recall": 0.7667,
+      "precision": 0.6216,
+      "avg_flags_per_manager_month": 6.167
+    }
+  ],
+  "seeded": false
+}
+```
+
+落库核对：calibration_runs=1 recommendations=3 snapshots=20408 applied_true=0
+清理：schema 已删除

@@ -1,0 +1,25 @@
+# 逐条 AC 实测证据（账号 AlpineForge / 订单 2165）
+# 格式：AC编号 | 检查项 | 期望值 | 实测值 | 证据文件
+# 采集时间：2026-12-03；环境：Windows + Python 3.11.9 + pytest 8.4.2；主路径 SQLite 内存库，另做 PostgreSQL 16 加验
+
+AC1 | 扫描空间取值与题面一致（silent_max 30-55 步长 5；active_min 50-75 步长 5；silent_days 45/60/75/90） | 6 个 / 6 个 / 4 个取值 | SILENT_MAX_VALUES=(30,35,40,45,50,55)、ACTIVE_MIN_VALUES=(50,55,60,65,70,75)、SILENT_DAYS_VALUES=(45,60,75,90)，断言通过 | docs/checks/run-pytest.log（test_scan_space_bounds_match_spec）
+AC1 | 每个 silent_max 下可用 active_min 个数（受 active_min>=silent_max+10 约束） | {30:6, 35:6, 40:6, 45:5, 50:4, 55:3} | 实测一致，断言通过 | docs/checks/run-pytest.log（test_active_min_options_per_silent_max）
+AC1 | 组合数算式与 README 一致 | 4 x (6+6+6+5+4+3) = 4 x 30 = 120 | combo_count_formula() 的 total=120，enumerate_combos() 长度 120，README 公式串匹配 | docs/checks/run-pytest.log（test_combo_count_equals_formula / test_readme_states_same_number_and_formula）
+AC1 | CLI 实跑组合数与算式一致 | combos=120 | {"combos": 120, "formula": "4 x (6 + 6 + 6 + 5 + 4 + 3) = 4 x 30 = 120"} | docs/checks/run-scan.log
+AC1 | 结果 CSV 行数 = 组合数 + 表头 | 121 行 | 120 行数据 + 1 行表头，断言通过 | docs/checks/run-pytest.log（test_ac2_marking_is_visible_in_csv / test_cli_scan_writes_csv_and_report）
+AC1 | 每组组合均满足 active_min >= silent_max + 10 且不重复 | 全部满足、无重复 | 120 个组合全部通过断言，set 去重后仍 120 | docs/checks/run-pytest.log（test_every_combo_respects_lower_bound）
+AC2 | 人均月预警数 > 8 的组合标记不可行 | feasible=false 且写明原因 | 49 个组合 feasible=false，infeasible_reason 形如 "avg_flags_per_manager_month 11.833 > 8" | docs/checks/run-pytest.log（test_ac2_over_cap_rows_are_marked_infeasible）
+AC2 | 不可行标记落进 CSV | CSV 中 feasible=false 的行同时满足数值 > 8 且有原因 | 49 行 feasible=false，逐行断言通过 | docs/checks/run-pytest.log（test_ac2_marking_is_visible_in_csv）
+AC2 | 上限语义为 <=8（恰好 8.0 可行、>8 不可行） | 8.0 可行 / 8.001 不可行 | 逐条断言通过 | docs/checks/run-pytest.log（test_ac2_threshold_is_exactly_eight）
+AC2 | 推荐只在可行组合中取 | 3 个推荐全部 feasible=true 且 <=8 | 推荐 3 组人均月预警数分别为 7.667 / 6.167 / 6.167 | artifacts/recommendations.md、docs/checks/run-scan.log
+AC2 | 实跑统计 | 可行/不可行组合数可见 | feasible=71，infeasible=49，共 120 | docs/checks/run-scan.log
+AC3 | 生产阈值组合（60、40、60 天）作为对照行出现在结果表 | is_production=true 恰 1 行，值为 60/40/60 | silent_days=60、silent_max=40、active_min=60，CSV 与 recommendations.md 均标出 | docs/checks/run-pytest.log（test_ac3_production_row_present）、artifacts/threshold_scan.csv
+AC3 | 生产组合落在扫描空间内且能被 production_row() 取回 | PRODUCTION_COMBO 属于 enumerate_combos() | 命中，combo == ThresholdCombo(60,40,60) | docs/checks/run-pytest.log（test_production_combo_is_in_scan_space）
+AC3 | 生产对照行指标完整（预警数/查准/查全/F1/提前天数/人均月预警） | 6 项均有值 | 54 家 / 0.4444 / 0.8000 / 0.5714 / 31.5 天 / 9.000（不可行） | artifacts/recommendations.md、artifacts/threshold_scan.csv
+AC3 | 语义对齐说明（60、40、60 分别落到 silent_days / silent_max / active_min） | README 写清对齐理由 | README 第 3 节给出三行对照表与理由 | README.md
+通用 | 配置与口令只从环境变量读取，缺失即报错退出 | 缺 CAL_DB_URL 或 CAL_OUTPUT_DIR 时退出码 2，且无口令回退 | 4 个用例退出码全为 2，stderr 明确点名缺失变量 | docs/checks/run-env-missing.log
+通用 | 口令不落仓库、不进日志 | 0 命中 | 全仓密钥样式扫描 0 命中；PostgreSQL 地址在日志中脱敏为 <pg-host> / <pg-port> | docs/checks/secret-scan.log、docs/checks/run-pg16.log
+通用 | 禁用词扫描 | 0 命中 | 六类禁用词全仓 0 命中（词表见 docs/checks/secret-scan.log 头部的检查项说明） | docs/checks/secret-scan.log
+通用 | PostgreSQL 16 加验 | seed 与 scan 均可跑通 | server: PostgreSQL 16.16；seed exit=0（20408 快照）、scan exit=0（combos=120、run_status=pending_review）、runs=1/recs=3、applied_true=0、schema 已清理 | docs/checks/run-pg16.log
+通用 | 推荐只写校准运行记录待复核，不改线上阈值 | calibration_runs.status=pending_review、applied=false；live_threshold_policy 只读 | PostgreSQL 实测 calibration_runs=1、applied_true=0；代码内无对 live_threshold_policy 的写操作 | docs/checks/run-pg16.log
+通用 | 全部单元测试通过 | 全绿 | 26 passed | docs/checks/run-pytest.log

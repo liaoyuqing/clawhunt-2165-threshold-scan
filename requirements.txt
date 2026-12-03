@@ -1,0 +1,4 @@
+SQLAlchemy==2.0.36
+pytest==8.4.2
+# 可选：PostgreSQL 16 加验时才需要
+psycopg[binary]==3.2.3
